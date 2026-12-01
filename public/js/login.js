@@ -17,11 +17,26 @@ function safeNext() {
   return next;
 }
 
+// ?store=<slug> = kon dokaner admin/staff login. Staff account ekta dokan
+// dhore khuja hoy, tai ei header na thakle server bhul dokan dhore 401 dey.
+function pageStore() {
+  return new URLSearchParams(location.search).get("store") || "";
+}
+
+const storeSlug = pageStore();
+function authHeaders() {
+  const h = { "Content-Type": "application/json" };
+  if (storeSlug) h["x-store-slug"] = storeSlug;
+  return h;
+}
+
 // ?next thakle seta (panel chara), na hole role onujayi — superadmin panel e, customer portal e
 function landingFor(user) {
   const isSuper = !!user && user.role === "superadmin";
   const next = safeNext();
   if (next && (isSuper || !next.startsWith("/admin"))) return next;
+  // স্টাফের নিজের দোকান ছাড়া আর কিছু দেখার নেই — portal e গলে ফাঁকা তালিকা পাবে
+  if (user && user.type === "staff") return storeSlug ? "/dashboard.html?store=" + encodeURIComponent(storeSlug) : "/dashboard.html";
   return isSuper ? "/admin.html" : "/portal.html";
 }
 
@@ -34,7 +49,7 @@ const landingLabel = (dest) =>
   if (!token) return;
   try {
     const res = await fetch("/api/auth/me", {
-      headers: { Authorization: "Bearer " + token },
+      headers: Object.assign({ Authorization: "Bearer " + token }, authHeaders()),
     });
     if (res.ok) location.href = landingFor(await res.json());
     else localStorage.removeItem(TOKEN_KEY);
@@ -76,7 +91,7 @@ form.addEventListener("submit", async (e) => {
 
     const res = await fetch("/api/auth/" + mode, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify(body),
     });
     const data = await res.json();
@@ -84,7 +99,8 @@ form.addEventListener("submit", async (e) => {
 
     localStorage.setItem(TOKEN_KEY, data.token);
     // purono account er dokan slug notun account e carry kori na
-    localStorage.removeItem("luxe_store_slug");
+    if (storeSlug) localStorage.setItem("luxe_store_slug", storeSlug);
+    else localStorage.removeItem("luxe_store_slug");
     const dest = landingFor(data.user);
     showMsg("সফল! " + landingLabel(dest) + " নিয়ে যাওয়া হচ্ছে...", "ok");
     setTimeout(() => (location.href = dest), 400);
@@ -130,14 +146,15 @@ async function handleGoogle(response) {
   try {
     const res = await fetch("/api/auth/google", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ credential: response.credential }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Google login fail");
     localStorage.setItem(TOKEN_KEY, data.token);
     // purono account er dokan slug notun account e carry kori na
-    localStorage.removeItem("luxe_store_slug");
+    if (storeSlug) localStorage.setItem("luxe_store_slug", storeSlug);
+    else localStorage.removeItem("luxe_store_slug");
     const dest = landingFor(data.user);
     showMsg("সফল! " + landingLabel(dest) + " নিয়ে যাওয়া হচ্ছে...", "ok");
     setTimeout(() => (location.href = dest), 400);

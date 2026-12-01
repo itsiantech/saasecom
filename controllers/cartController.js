@@ -1304,6 +1304,19 @@ async function createOrder(req, res) {
   // Courier fraud check async — checkout response er speed e kono probhab nei
   queueOrderCheck(storeId, order._id);
 
+  // Google Sheets sync — best-effort, checkout response e kono effect nei
+  try {
+    const gsync = require("../services/googleSheetsSync");
+    gsync
+      .queueOrderEvent({
+        storeId,
+        orderId: order._id,
+        kind: "newOrder",
+        version: gsync.syncVersionOf(order),
+      })
+      .catch(() => {});
+  } catch {}
+
   res.status(201).json(
     installmentRecords
       ? {

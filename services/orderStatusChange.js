@@ -92,6 +92,19 @@ async function changeOrderStatus({ orderId, toStatus, actor = {}, note = "" }) {
     console.error("report hook:", err.message);
   }
 
+  // Google Sheets sync (best-effort — status flow kokhono block hobe na)
+  try {
+    const gsync = require("./googleSheetsSync");
+    gsync
+      .queueOrderEvent({
+        storeId: order.store,
+        orderId: order._id,
+        kind: "statusChange",
+        version: gsync.syncVersionOf(order),
+      })
+      .catch(() => {});
+  } catch {}
+
   return order;
 }
 

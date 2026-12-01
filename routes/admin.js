@@ -459,6 +459,18 @@ router.put("/settings/saas", auth, requireSuperAdmin, async (req, res) => {
   res.json({ saasEnabled: enabled === "true" });
 });
 
+// Google Drive / Sheets integration — OAuth setup status (secret kokhono dekhay na)
+router.get("/settings/google-drive", auth, requireSuperAdmin, async (req, res) => {
+  const base = String(process.env.APP_URL || "").replace(/\/+$/, "");
+  res.json({
+    clientIdConfigured: !!process.env.GOOGLE_CLIENT_ID,
+    clientSecretConfigured: !!process.env.GOOGLE_CLIENT_SECRET,
+    configured: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    redirectUri:
+      process.env.GOOGLE_REDIRECT_URI || (base ? base + "/api/integrations/google/callback" : ""),
+  });
+});
+
 // platform addressing: the domain every shop lives under + the reserved names
 router.get("/settings/platform", auth, requireSuperAdmin, async (req, res) => {
   try {

@@ -98,6 +98,12 @@ try {
   console.error("Builder module mount failed:", err.message);
 }
 app.use("/api/settings", require("./routes/settings"));
+// Isolated module: Google Drive/Sheets integration must never stop the app from booting.
+try {
+  app.use("/api/integrations", require("./routes/integrations"));
+} catch (err) {
+  console.error("Google integrations module mount failed:", err.message);
+}
 app.use("/api/appearance", require("./routes/appearance"));
 app.use("/api/cart", require("./routes/cart"));
 app.use("/api/international", require("./routes/international"));

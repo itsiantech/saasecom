@@ -292,6 +292,7 @@
   const STATIC_FIELDS = {
     logoWidth: "logo_width",
     logoHeight: "logo_height",
+    logoSize: "logo_size",
     siteTitle: "site_title",
     footerCopyright: "footer_copyright",
     areaNote: "shipping_area_note",
@@ -4598,6 +4599,7 @@
     { pane: "partial", key: "partialPayment" },
     { pane: "server-tracking", key: "serverSideTracking" },
     { pane: "books", key: "books" },
+    { pane: "google-drive", key: "googleDriveSync" },
   ];
   const ACCESS_LABELS = {
     wholesale: "হোলসেল মোড",
@@ -4607,6 +4609,7 @@
     supplierPortal: "সাপ্লায়ার লগইন",
     customDomain: "কাস্টম ডোমেইন",
     analytics: "অ্যানালিটিক্স",
+    googleDriveSync: "Google Drive সিঙ্ক",
   };
 
   function featureAllowed(key) {
@@ -4641,6 +4644,8 @@
     if (wholesaleGroup) wholesaleGroup.hidden = !featureAllowed("wholesale");
     const trackingGroup = document.querySelector('#settingsMenu [data-group="tracking"]');
     if (trackingGroup) trackingGroup.hidden = !featureAllowed("serverSideTracking");
+    const gdGroup = document.querySelector('#settingsMenu [data-group="google-drive"]');
+    if (gdGroup) gdGroup.hidden = !featureAllowed("googleDriveSync");
     const active = document.querySelector("#settingsMenu .settings-menu-item.active");
     if (active && active.hidden) showPane("header");
 
@@ -5080,7 +5085,20 @@
     settingsGuard = window.FormGuard.attach({
       root: view,
       type: "settings",
-      exclude: ["smtpPassword", "smsApiKey", "sstMetaAccessToken", "sstTiktokAccessToken", "sstGa4ApiSecret"],
+      exclude: [
+        "smtpPassword",
+        "smsApiKey",
+        "sstMetaAccessToken",
+        "sstTiktokAccessToken",
+        "sstGa4ApiSecret",
+        "gdEventNewOrder",
+        "gdEventStatusChange",
+        "gdEventPayment",
+        "gdEventCourier",
+        "gdPhoneMasking",
+        "gdExportFrom",
+        "gdExportTo",
+      ],
       onRestore: syncRestoredState,
     });
   }

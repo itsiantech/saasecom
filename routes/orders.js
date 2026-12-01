@@ -10,6 +10,7 @@ const { buildInvoiceHtml } = require("../lib/invoice");
 const { buildPackingSlipHtml } = require("../lib/packingSlip");
 const { makeOrderDocToken, verifyOrderDocToken } = require("../lib/orderDocToken");
 const { auth, optionalAuth, requireAdmin } = require("../middleware/auth");
+const staffAccess = require("../lib/staffAccess");
 const requireTenant = require("../middleware/requireTenant");
 const ctrl = require("../controllers/orderCatalogController");
 const { changeOrderStatus, OrderStatusError } = require("../services/orderStatusChange");
@@ -165,10 +166,10 @@ async function docAccess(req, type) {
   if (!req.store || !req.store._id) {
     return { ok: false, status: 400, message: "Store resolve kora jayni" };
   }
-  const user = await User.findById(req.user.id).select("role").lean();
-  if (!user) return { ok: false, status: 403, message: "অনুমতি নেই" };
-  if (user.role === "superadmin") return { ok: true };
-  if (req.store.owner && String(req.store.owner) === String(req.user.id)) return { ok: true };
+  const actor = req.actor || (await staffAccess.actorOf(req));
+  if (!actor) return { ok: false, status: 403, message: "অনুমতি নেই" };
+  if (actor.kind === "superadmin" || actor.kind === "owner") return { ok: true };
+  if (staffAccess.can(actor, "orders", "read")) return { ok: true };
   return { ok: false, status: 403, message: "এই ডকুমেন্ট দেখার অনুমতি নেই" };
 }
 
@@ -331,6 +332,18 @@ router.get("/:id", guard, async (req, res) => {
 router.post("/", guard, async (req, res) => {
   try {
     const order = await Order.create(orderCreatePayload(req.body, req.storeId));
+    // Google Sheets sync — best-effort, order create kokhono block hobe na
+    try {
+      const gsync = require("../services/googleSheetsSync");
+      gsync
+        .queueOrderEvent({
+          storeId: req.storeId,
+          orderId: order._id,
+          kind: "newOrder",
+          version: gsync.syncVersionOf(order),
+        })
+        .catch(() => {});
+    } catch {}
     res.status(201).json(order);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -409,6 +422,18 @@ router.put("/:id", guard, async (req, res) => {
     } catch (err) {
       console.error("report hook:", err.message);
     }
+    // Google Sheets sync — items/shipping/coupon edit o sheet e jabe
+    try {
+      const gsync = require("../services/googleSheetsSync");
+      gsync
+        .queueOrderEvent({
+          storeId: req.storeId,
+          orderId: fresh._id,
+          kind: "statusChange",
+          version: gsync.syncVersionOf(fresh),
+        })
+        .catch(() => {});
+    } catch {}
     res.json(fresh);
   } catch (err) {
     res.status(400).json({ message: err.message });

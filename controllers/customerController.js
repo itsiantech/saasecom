@@ -387,7 +387,6 @@ async function addNote(req, res, next) {
     if (!found) return res.status(404).json({ message: "Customer pawa jayni" });
 
     const text = normalizeNote(req.body && req.body.text);
-    const admin = await User.findById(req.user.id).select("name").lean();
     const profile = await CustomerProfile.findOneAndUpdate(
       { customer: found.user._id, store: found.storeId },
       {
@@ -395,7 +394,7 @@ async function addNote(req, res, next) {
           notes: {
             text,
             by: req.user.id,
-            byName: (admin && admin.name) || "Admin",
+            byName: (req.actor && req.actor.name) || "Admin",
             createdAt: new Date(),
           },
         },

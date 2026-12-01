@@ -2,7 +2,8 @@ const express = require("express");
 const router = express.Router();
 const User = require("../models/User");
 const { auth, requireAdmin, requireSuperAdmin } = require("../middleware/auth");
-const { requireFeature, featuresForStore } = require("../lib/features");
+const { requireFeature } = require("../lib/features");
+const staffAccess = require("../lib/staffAccess");
 const { correlation, rateLimit } = require("../middleware/reportRequest");
 const {
   resolvePeriod,
@@ -73,19 +74,12 @@ router.get(
   "/access",
   auth,
   wrap(async (req, res) => {
-    const user = await User.findById(req.user.id).select("role").lean();
-    const role = user && user.role;
-    const owner =
-      req.store &&
-      req.store.owner &&
-      String(req.store.owner.toString()) === String(req.user.id);
-    const isAdmin = role === "admin" || role === "superadmin" || owner;
-    const access = await featuresForStore(req.store);
-    const allowed = role === "superadmin" || (Boolean(isAdmin) && access.features.reports);
+    const actor = req.actor || (await staffAccess.actorOf(req));
+    const { canView, canExport } = await staffAccess.accessProbe(req, "reports", actor);
     res.json({
-      canView: allowed,
-      canExport: allowed,
-      canRebuild: role === "superadmin",
+      canView,
+      canExport,
+      canRebuild: actor ? actor.kind === "superadmin" : false,
     });
   })
 );

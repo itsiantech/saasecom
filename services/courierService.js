@@ -183,6 +183,19 @@ async function sendOrder(storeId, orderId, providerOverride = "") {
   order.courierSentAt = new Date();
   await order.save();
 
+  // Google Sheets sync — best-effort, courier send kokhono block hobe na
+  try {
+    const gsync = require("./googleSheetsSync");
+    gsync
+      .queueOrderEvent({
+        storeId,
+        orderId: order._id,
+        kind: "courier",
+        version: gsync.syncVersionOf(order),
+      })
+      .catch(() => {});
+  } catch {}
+
   return {
     order,
     provider,

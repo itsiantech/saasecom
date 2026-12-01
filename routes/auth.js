@@ -4,7 +4,11 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
+const Staff = require("../models/Staff");
+const Store = require("../models/Store");
 const { auth } = require("../middleware/auth");
+const staffAccess = require("../lib/staffAccess");
+const { writeAudit } = require("../lib/audit");
 const { getStoreId } = require("../lib/tenantContext");
 const { hostKind } = require("../lib/hostKind");
 const { requestOtp, verifyOtp } = require("../lib/otp");
@@ -81,6 +85,89 @@ function publicUser(user) {
     phone: user.phone || "",
     role: user.role,
   };
+}
+
+function signStaffToken(staff, storeId) {
+  return jwt.sign(
+    { id: staff._id, role: staff.role, stf: String(storeId) },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+}
+
+function publicStaff(staff) {
+  return {
+    id: staff._id,
+    name: staff.name,
+    email: staff.email || "",
+    phone: "",
+    role: staff.role,
+    type: "staff",
+    mustChangePassword: staff.mustChangePassword === true,
+    modules: staffAccess.modulesFor(staff.role),
+  };
+}
+
+/* Staff sign-in: email + password, scoped to ONE store. Mirrors the User
+ * lockout so a guessed password cannot be brute-forced past the rate limit. */
+async function staffCredentials(storeId, body) {
+  const identifier = String(body.identifier || body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  if (!identifier.includes("@") || !password) return {};
+
+  const staff = await Staff.findOne({ store: storeId, email: identifier })
+    .select("+password")
+    .lean();
+  if (!staff || !staff.password) return {};
+
+  const now = new Date();
+  if (staff.lockedUntil && staff.lockedUntil > now) {
+    return { lockedUntil: staff.lockedUntil };
+  }
+  const clear = async () =>
+    Staff.updateOne(
+      { _id: staff._id },
+      { $set: { failedLoginAttempts: 0, lockedUntil: null } }
+    );
+  if (staff.lockedUntil) await clear();
+
+  if (await bcrypt.compare(password, staff.password)) {
+    if (Number(staff.failedLoginAttempts) > 0) await clear();
+    await Staff.updateOne({ _id: staff._id }, { $set: { lastLoginAt: now } });
+    return { staff };
+  }
+
+  const attempts = Number(staff.failedLoginAttempts || 0) + 1;
+  const lock = attempts >= MAX_FAILED_LOGINS ? new Date(now.getTime() + LOCK_MS) : null;
+  await Staff.updateOne(
+    { _id: staff._id },
+    { $set: { failedLoginAttempts: lock ? 0 : attempts, lockedUntil: lock } }
+  );
+  return {};
+}
+
+/* The dashboard needs to know whose screen it is: a platform account, the
+ * shop's owner, or a staff member with a role-scoped module map. */
+async function mePayload(req) {
+  if (req.user && req.user.stf) {
+    const staff = await Staff.findById(req.user.id).lean();
+    if (!staff || staff.isActive === false) return null;
+    return publicStaff(staff);
+  }
+  const user = await User.findById(req.user.id);
+  if (!user) return null;
+  const out = { ...publicUser(user), mustChangePassword: false };
+  if (user.role === "superadmin") {
+    out.type = "superadmin";
+    out.modules = staffAccess.ownerLevels();
+    return out;
+  }
+  const owned = Boolean(
+    req.store && req.store.owner && String(req.store.owner) === String(user._id)
+  );
+  out.type = owned ? "owner" : "customer";
+  if (owned) out.modules = staffAccess.ownerLevels();
+  return out;
 }
 
 // api.* is the platform host — only the superadmin account may exist/log in there
@@ -197,6 +284,24 @@ router.post("/login", ipBurstLimit, loginLimit, async (req, res) => {
     const result = await credentialsUser(req.body || {});
     if (!result.user) {
       if (result.lockedUntil) return res.status(429).json({ message: lockedMessage(result.lockedUntil) });
+      // No shopper/owner account matched — this shop's staff may still be valid.
+      const storeId = req.store && req.store._id;
+      if (storeId && (await hostKind(req)) !== "panel") {
+        const staffResult = await staffCredentials(storeId, req.body || {});
+        if (staffResult.staff) {
+          const staff = staffResult.staff;
+          if (staff.isActive === false) {
+            return res.status(403).json({ message: "এই স্টাফ অ্যাকাউন্টটি বন্ধ করা আছে" });
+          }
+          return res.json({
+            token: signStaffToken(staff, storeId),
+            user: publicStaff(staff),
+          });
+        }
+        if (staffResult.lockedUntil) {
+          return res.status(429).json({ message: lockedMessage(staffResult.lockedUntil) });
+        }
+      }
       return res.status(401).json({ message: "Email/phone ba password vul hoyeche" });
     }
     const user = result.user;
@@ -253,7 +358,26 @@ router.post("/tenant-login", ipBurstLimit, tenantLoginLimit, async (req, res) =>
     const result = await credentialsUser(req.body || {});
     if (!result.user) {
       if (result.lockedUntil) return res.status(429).json({ message: lockedMessage(result.lockedUntil) });
-      return res.status(401).json({ message: "লগইন তথ্য সঠিক নয়" });
+      // Not an owner account — try this store's staff before giving the
+      // same generic answer a wrong password gets.
+      const staffResult = await staffCredentials(store._id, req.body || {});
+      if (!staffResult.staff) {
+        if (staffResult.lockedUntil) {
+          return res.status(429).json({ message: lockedMessage(staffResult.lockedUntil) });
+        }
+        return res.status(401).json({ message: "লগইন তথ্য সঠিক নয়" });
+      }
+      const staff = staffResult.staff;
+      if (staff.isActive === false) {
+        return res.status(403).json({ message: "এই স্টাফ অ্যাকাউন্টটি বন্ধ করা আছে" });
+      }
+      issueTenantSession(req, res, staff, store, { staff: true });
+      res.set("Cache-Control", "no-store");
+      return res.json({
+        ok: true,
+        user: publicStaff(staff),
+        suspended: store.status === "suspended",
+      });
     }
 
     const user = result.user;
@@ -333,6 +457,14 @@ router.post("/refresh", ipBurstLimit, async (req, res) => {
     }
 
     const user = await User.findById(payload.id);
+    if (!user && payload.stf) {
+      // staff session: re-mint against the same store, same re-read rules
+      const staff = await Staff.findById(payload.id).lean();
+      if (!staff || staff.isActive === false) {
+        return res.status(401).json({ message: "Session shesh — abar login korun" });
+      }
+      return res.json({ token: signStaffToken(staff, staff.store), user: publicStaff(staff) });
+    }
     if (!user) return res.status(401).json({ message: "Session shesh — abar login korun" });
 
     const kind = await hostKind(req);
@@ -351,9 +483,120 @@ router.post("/refresh", ipBurstLimit, async (req, res) => {
 
 // login kora user er info
 router.get("/me", auth, async (req, res) => {
-  const user = await User.findById(req.user.id);
-  if (!user) return res.status(404).json({ message: "User pawa jayni" });
-  res.json(publicUser(user));
+  const me = await mePayload(req);
+  if (!me) return res.status(404).json({ message: "User pawa jayni" });
+  res.json(me);
+});
+
+/* ------------------------------------------------------------------ *
+ * Own credentials — every admin (owner or staff) changes their own
+ * password and email here. Nobody else's row is reachable: the lookup is
+ * always by the id in the caller's own session.
+ * ------------------------------------------------------------------ */
+router.post("/change-password", ipBurstLimit, auth, async (req, res) => {
+  try {
+    const current = String((req.body || {}).currentPassword || "");
+    const next = String((req.body || {}).newPassword || "");
+    const issue = passwordIssue(next);
+    if (issue) return res.status(400).json({ message: issue });
+    if (req.user.stf) {
+      const staff = await Staff.findById(req.user.id).select("+password");
+      if (!staff || staff.isActive === false) {
+        return res.status(404).json({ message: "স্টাফ অ্যাকাউন্ট পাওয়া যায়নি" });
+      }
+      if (!staff.password || !(await bcrypt.compare(current, staff.password))) {
+        return res.status(401).json({ message: "বর্তমান পাসওয়ার্ডটি সঠিক নয়" });
+      }
+      staff.password = await bcrypt.hash(next, 10);
+      staff.mustChangePassword = false;
+      staff.failedLoginAttempts = 0;
+      staff.lockedUntil = null;
+      await staff.save();
+      await writeAudit({
+        store: staff.store,
+        user: staff._id,
+        action: "staff.password_change",
+        entity: "Staff",
+        entityId: staff._id,
+      });
+      return res.json({ ok: true, message: "পাসওয়ার্ড বদলে গেছে" });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: "User pawa jayni" });
+    // a Google-only account has no hash yet — first password needs no "current"
+    if (user.password && !(await bcrypt.compare(current, user.password))) {
+      return res.status(401).json({ message: "বর্তমান পাসওয়ার্ডটি সঠিক নয়" });
+    }
+    user.password = await bcrypt.hash(next, 10);
+    user.failedLoginAttempts = 0;
+    user.lockedUntil = null;
+    await user.save();
+    await writeAudit({ user: user._id, action: "auth.password_change", entity: "User", entityId: user._id });
+    res.json({ ok: true, message: "পাসওয়ার্ড বদলে গেছে" });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.patch("/profile", ipBurstLimit, auth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const name = body.name === undefined ? undefined : String(body.name).trim();
+    const email = body.email === undefined ? undefined : String(body.email).trim().toLowerCase();
+    const current = String(body.currentPassword || "");
+
+    if (name !== undefined && !name) return res.status(400).json({ message: "Name ফাঁকা রাখা যাবে না" });
+    if (email && !EMAIL_RE.test(email)) return res.status(400).json({ message: "Email valid না" });
+
+    if (req.user.stf) {
+      const staff = await Staff.findById(req.user.id).select("+password");
+      if (!staff || staff.isActive === false) {
+        return res.status(404).json({ message: "স্টাফ অ্যাকাউন্ট পাওয়া যায়নি" });
+      }
+      if (email && email !== staff.email) {
+        if (!staff.password || !(await bcrypt.compare(current, staff.password))) {
+          return res.status(401).json({ message: "Email বদলাতে বর্তমান পাসওয়ার্ড দিন" });
+        }
+        if (await User.exists({ email })) {
+          return res.status(409).json({ message: "এই email দিয়ে প্ল্যাটফর্মে অ্যাকাউন্ট আছে" });
+        }
+        if (await Staff.exists({ store: staff.store, email })) {
+          return res.status(409).json({ message: "এই দোকানে এই email আগে থেকেই আছে" });
+        }
+        staff.email = email;
+      }
+      if (name !== undefined) staff.name = name;
+      await staff.save();
+      return res.json({ ok: true, user: publicStaff(staff) });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: "User pawa jayni" });
+    if (email && email !== user.email) {
+      if (user.password && !(await bcrypt.compare(current, user.password))) {
+        return res.status(401).json({ message: "Email বদলাতে বর্তমান পাসওয়ার্ড দিন" });
+      }
+      if (await User.exists({ email })) {
+        return res.status(409).json({ message: "Ei email diye age theke account ache" });
+      }
+      // a staff row holding this email would be shadowed at login — keep both
+      // addresses usable by refusing the collision up front
+      const ownedStores = await Store.find({ owner: user._id }).select("_id").lean();
+      if (
+        ownedStores.length &&
+        (await Staff.exists({ store: { $in: ownedStores.map((s) => s._id) }, email }))
+      ) {
+        return res.status(409).json({ message: "এই email টি আপনার কোনো দোকানের স্টাফ অ্যাকাউন্টে আছে" });
+      }
+      user.email = email;
+    }
+    if (name !== undefined) user.name = name;
+    await user.save();
+    res.json({ ok: true, user: publicUser(user) });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
 });
 
 /* ------------------------------------------------------------------ *

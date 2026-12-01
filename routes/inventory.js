@@ -1,9 +1,9 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const router = express.Router();
-const User = require("../models/User");
 const { auth, requireAdmin } = require("../middleware/auth");
-const { requireFeature, featuresForStore } = require("../lib/features");
+const { requireFeature } = require("../lib/features");
+const staffAccess = require("../lib/staffAccess");
 const { correlation, rateLimit } = require("../middleware/reportRequest");
 const { csvCell } = require("../services/reportExport");
 const { inventoryError } = require("../lib/inventory");
@@ -49,14 +49,7 @@ router.get(
   "/access",
   auth,
   wrap(async (req, res) => {
-    const user = await User.findById(req.user.id).select("role").lean();
-    const role = user && user.role;
-    const owner =
-      req.store && req.store.owner && String(req.store.owner.toString()) === String(req.user.id);
-    const access = await featuresForStore(req.store);
-    const isAdmin = role === "admin" || role === "superadmin" || Boolean(owner);
-    const canView = role === "superadmin" || (isAdmin && access.features.inventory);
-    res.json({ canView, canExport: canView, canEdit: canView });
+    res.json(await staffAccess.accessProbe(req, "inventory"));
   })
 );
 

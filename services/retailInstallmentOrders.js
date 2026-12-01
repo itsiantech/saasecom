@@ -212,6 +212,19 @@ async function createOrderForApplication({ application, actorUserId = null, note
     },
   });
 
+  // Google Sheets sync — best-effort, EMI approval kokhono block hobe na
+  try {
+    const gsync = require("./googleSheetsSync");
+    gsync
+      .queueOrderEvent({
+        storeId: application.store,
+        orderId: order._id,
+        kind: "newOrder",
+        version: gsync.syncVersionOf(order),
+      })
+      .catch(() => {});
+  } catch {}
+
   return { order, installments };
 }
 

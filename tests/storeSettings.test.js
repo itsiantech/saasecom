@@ -356,3 +356,25 @@ test("favicon upload and delete bridge StoreSettings, SiteSetting and ShopFavico
     fs.rmSync(path.join(__dirname, "..", "public", url.replace(/^\/+/, "")), { force: true });
   }
 });
+
+test("theme logo size saves per store and reaches the public store payload", async () => {
+  const saved = await as("a", "put", "/api/settings", { settings: { logo_size: "92" } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal(saved.body.settings.logo_size, "92");
+
+  const site = await SiteSetting.findOne({ store: state.storeA._id }).lean();
+  assert.equal(site.logoSize, 92);
+  assert.equal((await pub()).body.branding.logoSize, 92);
+
+  // clamped to the 16–240 px range, and an empty value falls back to the theme default
+  const clamped = await as("a", "put", "/api/settings", { settings: { logo_size: "999" } });
+  assert.equal(clamped.status, 200, JSON.stringify(clamped.body));
+  assert.equal((await pub()).body.branding.logoSize, 240);
+
+  const cleared = await as("a", "put", "/api/settings", { settings: { logo_size: "" } });
+  assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
+  assert.equal((await pub()).body.branding.logoSize, 0);
+
+  // the other store keeps its own default
+  assert.equal((await as("b", "get", "/api/settings")).body.settings.logo_size, "");
+});

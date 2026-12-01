@@ -89,6 +89,7 @@ function brandingFor(store, site, faviconDoc) {
     logo: doc.logo || "",
     logoWidth: Number(doc.logoWidth) || 120,
     logoHeight: Number(doc.logoHeight) || 40,
+    logoSize: Number(doc.logoSize) || 0,
     title: String(doc.siteTitle || "").trim() || store.name,
     favicon: (faviconDoc && faviconDoc.icon) || doc.favicon || "",
     footerLogo: doc.footerLogo || "",

@@ -1,0 +1,378 @@
+/* ==========================================================================
+   Staff & Admin — member table, role legend, own-account card.
+   Tokens come from style.css (--gold, --panel, --muted, ...).
+   ========================================================================== */
+.stf-wrap {
+  display: grid;
+  gap: 20px;
+}
+
+.stf-card {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+}
+
+.stf-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stf-card-head h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.stf-card-head .hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stf-note {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* ---- role legend ---- */
+.stf-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.stf-role {
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 14px 15px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.stf-role h4 {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stf-role h4 span {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stf-role p {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.stf-mods {
+  margin-top: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stf-mod {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  color: var(--muted);
+}
+
+.stf-mod.write {
+  color: var(--gold);
+  border-color: var(--line);
+  background: var(--gold-soft);
+}
+
+.stf-mod.read {
+  color: var(--ok);
+  border-color: rgba(127, 199, 154, 0.32);
+}
+
+/* ---- member table ---- */
+.stf-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stf-table th {
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 0 14px 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.stf-table td {
+  padding: 14px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13.5px;
+  vertical-align: middle;
+}
+
+.stf-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.stf-who {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.stf-avatar {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 1px solid var(--line);
+}
+
+.stf-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stf-email {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.stf-chip.on {
+  color: var(--ok);
+  border-color: rgba(127, 199, 154, 0.32);
+}
+
+.stf-chip.off {
+  color: var(--danger);
+  border-color: rgba(224, 112, 92, 0.32);
+}
+
+.stf-chip.warn {
+  color: var(--gold);
+  border-color: var(--line);
+  background: var(--gold-soft);
+}
+
+.stf-owner-chip {
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px dashed var(--line-soft);
+  border-radius: 999px;
+  padding: 3px 9px;
+  margin-left: 6px;
+}
+
+.stf-row-actions {
+  display: flex;
+  gap: 7px;
+  justify-content: flex-end;
+}
+
+.stf-row-actions .icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stf-row-actions .icon-btn.key:hover:not(:disabled) {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.stf-row-actions .icon-btn.off:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: rgba(224, 112, 92, 0.08);
+}
+
+.stf-cell-date {
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* ---- modal bits ---- */
+#staffOverlay .field,
+#staffPwOverlay .field,
+#profileOverlay .field {
+  margin-top: 16px;
+}
+
+#staffOverlay .field select,
+#profileOverlay .field select {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+
+#staffOverlay .field select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
+
+html[data-theme="light"] #staffOverlay .field select,
+html[data-theme="light"] #profileOverlay .field select {
+  background: #fff;
+  color: var(--text);
+}
+
+.stf-role-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.stf-modal-sub {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stf-sep {
+  height: 1px;
+  background: var(--line-soft);
+  margin: 24px 0 4px;
+}
+
+.stf-pw-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.stf-pw-row input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+
+.stf-copy {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line-soft);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.stf-copy:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.stf-copy.done {
+  color: var(--ok);
+  border-color: rgba(127, 199, 154, 0.4);
+}
+
+.stf-copy svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---- responsive ---- */
+@media (max-width: 900px) {
+  .stf-roles {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .stf-card {
+    padding: 18px;
+  }
+  .stf-table thead {
+    display: none;
+  }
+  .stf-table,
+  .stf-table tbody,
+  .stf-table tr,
+  .stf-table td {
+    display: block;
+    width: 100%;
+  }
+  .stf-table tr {
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    padding: 6px 0;
+    margin-top: 12px;
+  }
+  .stf-table td {
+    border-bottom: 0;
+    padding: 8px 14px;
+  }
+  .stf-row-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* ---- read-only role: the list stays, the write-only controls go ---- */
+.view.ro .pc-row-actions,
+.view.ro .btn-add,
+.view.ro .icon-btn.edit,
+.view.ro .icon-btn.del,
+.view.ro [data-add] {
+  display: none;
+}
+
+/* pointer-events on the label, not the input — a wrapped input still toggles
+   when its label is clicked */
+.view.ro .switch {
+  pointer-events: none;
+  opacity: 0.6;
+}

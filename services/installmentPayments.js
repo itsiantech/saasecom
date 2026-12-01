@@ -96,6 +96,19 @@ async function verifyPendingPayment({
   await payment.save();
   await order.save();
 
+  // Google Sheets sync — best-effort, payment verify kokhono block hobe na
+  try {
+    const gsync = require("./googleSheetsSync");
+    gsync
+      .queueOrderEvent({
+        storeId: order.store,
+        orderId: order._id,
+        kind: "payment",
+        version: gsync.syncVersionOf(order),
+      })
+      .catch(() => {});
+  } catch {}
+
   await writeAudit({
     store: order.store,
     user: actorUserId,

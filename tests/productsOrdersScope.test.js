@@ -169,10 +169,22 @@ test("product and staff create ignore client store / protected fields", async ()
   assert.equal(product.body.soldCount, 0);
 
   const staff = await as("a", "post", "/api/staff", {
-    body: { name: "Helper", email: "helper@a.example", role: "viewer", store: state.storeB._id },
+    body: {
+      name: "Helper",
+      email: "helper@a.example",
+      role: "viewer",
+      password: "temp12345",
+      store: state.storeB._id,
+      isActive: false,
+      createdBy: state.storeB._id,
+    },
   });
   assert.equal(staff.status, 201, JSON.stringify(staff.body));
-  assert.equal(String(staff.body.store), String(state.storeA._id));
+  // the row is written from the request's tenant, never from the body
+  const row = await Staff.findById(staff.body.id).lean();
+  assert.equal(String(row.store), String(state.storeA._id));
+  assert.equal(row.isActive, true);
+  assert.equal(String(row.createdBy), String(jwt.decode(state.aToken).id));
 });
 
 test("anonymous callers cannot read or write orders", async () => {

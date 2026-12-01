@@ -18,6 +18,9 @@ const REVISION_LIMIT = 10;
 const PREVIEW_MINUTES = 30;
 
 async function actor(req) {
+  if (req.actor && (req.actor.email || req.actor.name)) {
+    return req.actor.email || req.actor.name;
+  }
   try {
     const user = await User.findById(req.user.id).select("name email").lean();
     return (user && (user.email || user.name)) || String(req.user.id);

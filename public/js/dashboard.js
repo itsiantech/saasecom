@@ -97,6 +97,8 @@ function switchView(viewName) {
     if (window.bookGenres) window.bookGenres.open();
   } else if (viewName === "blacklist") {
     if (window.blacklistPage) window.blacklistPage.open();
+  } else if (viewName === "staff") {
+    if (window.staffPage) window.staffPage.open();
   } else if (viewName === "suppliers") {
     if (window.supplierPage) window.supplierPage.open();
   } else if (viewName === "supplier-history") {
@@ -204,6 +206,9 @@ const VIEW_MODULES = {
   "accounts-voids": "accounts",
   "accounts-export": "accounts",
   settings: "settings",
+  "hero-slider": "settings",
+  "style-settings": "settings",
+  staff: "staff",
   "installment-orders": "partialPayment",
   "retail-emi": "installments",
   "flash-sales": "flashSales",
@@ -212,15 +217,46 @@ const VIEW_MODULES = {
 
 let storeAccess = null;
 
+/* /api/auth/me দিলে রোল-অনুযায়ী module map (owner ও superadmin সব "write")।
+ * না এলে (পুরনো backend / সাধারণ customer) আগের মতো কিছু লুকানো হবে না। */
+let actorModules = null;
+
+function setActorModules(me) {
+  actorModules = me && me.modules && typeof me.modules === "object" ? me.modules : null;
+}
+
 function moduleOn(key) {
+  if (actorModules && actorModules[key] === "none") return false;
   if (!storeAccess || !storeAccess.features) return true;
   // purono backend module key na dile kichu hide hobe na (fail open)
   return storeAccess.features[key] !== false;
 }
 
+// "write" = edit/create buttons show; "read" = list only, server also refuses
+function canWrite(key) {
+  if (!moduleOn(key)) return false;
+  if (!actorModules) return true;
+  return actorModules[key] === "write";
+}
+window.canWrite = canWrite;
+
+// "read" role-e notun form khulleo save hobe na — tai add-view nav thekei oppo
+const WRITE_VIEWS = { "add-product": "products" };
+
 function viewAllowed(viewName) {
   const key = VIEW_MODULES[viewName];
-  return !key || moduleOn(key);
+  if (key && !moduleOn(key)) return false;
+  const w = WRITE_VIEWS[viewName];
+  return !w || canWrite(w);
+}
+
+// "read" level → the view stays, its write-only controls go. Doing it with a
+// class on the view keeps every module's row markup working off one rule.
+function applyReadOnly() {
+  document.querySelectorAll(".view[id^='view-']").forEach((view) => {
+    const key = VIEW_MODULES[view.id.slice(5)];
+    view.classList.toggle("ro", !!key && moduleOn(key) && !canWrite(key));
+  });
 }
 
 function applyStoreAccess(access) {
@@ -244,9 +280,10 @@ function applyStoreAccess(access) {
     link.hidden = !moduleOn("settings");
   });
   const addBtn = document.getElementById("addBtn");
-  if (addBtn) addBtn.hidden = !moduleOn("products");
+  if (addBtn) addBtn.hidden = !canWrite("products");
   const viewAll = document.getElementById("viewAllProducts");
   if (viewAll) viewAll.hidden = !moduleOn("products");
+  applyReadOnly();
   applyBookNav();
 }
 
@@ -412,6 +449,8 @@ let me = null;
   const res = await api("/api/auth/me");
   if (!res) return;
   me = await res.json();
+  window.panelMe = me;
+  setActorModules(me);
   try {
     localStorage.setItem("luxe_user_id", String(me.id));
   } catch {
@@ -420,11 +459,18 @@ let me = null;
   document.getElementById("uName").textContent = me.name;
   document.getElementById("uEmail").textContent = me.email;
   document.getElementById("avatar").textContent = (me.name || "A")[0].toUpperCase();
-  if (me.role !== "superadmin" && (await billingLockActive())) return;
+  // Owner-issued temporary password: the API 403s on everything else, so the
+  // panel stops at the password form instead of rendering an empty shop.
+  if (me.mustChangePassword) {
+    if (window.profileCard) window.profileCard.open({ forced: true });
+    return;
+  }
+  if (me.role !== "superadmin" && me.type !== "staff" && (await billingLockActive())) return;
   loadStoreInfo();
   loadSiteSettings();
   loadPromotionStatus();
-  if (window.dashboardAddons) window.dashboardAddons.load();
+  // add-ons are owner-only on the server — the call would only 403
+  if (me.type !== "staff" && window.dashboardAddons) window.dashboardAddons.load();
   await loadProducts();
 })();
 

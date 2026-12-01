@@ -90,6 +90,7 @@ const SETTING_KEYS = [
   "logo",
   "logo_width",
   "logo_height",
+  "logo_size",
   "site_title",
   "favicon",
   "footer_copyright",
@@ -178,6 +179,7 @@ const DEFAULTS = {
   logo: "",
   logo_width: "120",
   logo_height: "40",
+  logo_size: "",
   site_title: "",
   favicon: "",
   footer_copyright: "",
@@ -229,6 +231,7 @@ const BRANDING_FIELD = {
   logo: "logo",
   logo_width: "logoWidth",
   logo_height: "logoHeight",
+  logo_size: "logoSize",
   site_title: "siteTitle",
   favicon: "favicon",
   footer_copyright: "footerCopyright",
@@ -648,10 +651,16 @@ async function adminSave(req, res) {
       const n = Number(value);
       value = Number.isFinite(n) && n > 0 ? String(Math.min(2000, Math.round(n))) : DEFAULTS[key];
     }
+    // theme logo height: empty = theme default, otherwise a sane px range
+    if (key === "logo_size") {
+      const n = Number(value);
+      value = Number.isFinite(n) && n > 0 ? String(Math.min(240, Math.max(16, Math.round(n)))) : "";
+    }
     // branding gulo prottek dokan er nijer — global Settings e dhukbe na
     if (BRANDING_KEYS.includes(key)) {
       const field = BRANDING_FIELD[key];
-      branding[field] = field === "logoWidth" || field === "logoHeight" ? Number(value) : value;
+      if (field === "logoSize") branding[field] = value === "" ? null : Number(value);
+      else branding[field] = field === "logoWidth" || field === "logoHeight" ? Number(value) : value;
       return;
     }
     const storageKey = scopedKey(storeId, key);

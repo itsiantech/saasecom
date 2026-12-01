@@ -72,6 +72,19 @@ async function cancelInstallmentOrder({
   };
   await order.save();
 
+  // Google Sheets sync — best-effort, cancel flow kokhono block hobe na
+  try {
+    const gsync = require("./googleSheetsSync");
+    gsync
+      .queueOrderEvent({
+        storeId,
+        orderId: order._id,
+        kind: "payment",
+        version: gsync.syncVersionOf(order),
+      })
+      .catch(() => {});
+  } catch {}
+
   // reports refresh in the background; refunds must never fail on it
   try {
     require("./reportHooks").refundRecorded(order);

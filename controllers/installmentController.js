@@ -9,6 +9,7 @@ const Store = require("../models/Store");
 const PaymentMobileManual = require("../models/PaymentMobileManual");
 const PaymentBankManual = require("../models/PaymentBankManual");
 const { getStoreId } = require("../lib/tenantContext");
+const staffAccess = require("../lib/staffAccess");
 const { getWholesaleSettings } = require("../lib/wholesaleSettings");
 const { toPaisa, fromPaisa } = require("../lib/money");
 const { quoteWholesaleShipping } = require("../services/wholesaleShippingQuote");
@@ -145,11 +146,12 @@ function shapeOrder(order, installments, payments) {
 // by pointing ?store= at B. Only that store's owner (or the platform admin) counts.
 async function isStoreAdmin(req) {
   if (!req.user || !req.user.id) return false;
-  const user = await User.findById(req.user.id).select("role");
-  if (!user) return false;
-  if (user.role === "superadmin") return true;
-  if (user.role !== "admin") return false;
-  return !!(req.store && req.store.owner && String(req.store.owner) === String(req.user.id));
+  const actor = req.actor || (await staffAccess.actorOf(req));
+  if (!actor) return false;
+  if (actor.kind === "superadmin" || actor.kind === "owner") return true;
+  // staff see the queue only as far as their role allows; mutating calls
+  // are still stopped by the route guard
+  return staffAccess.can(actor, "partialPayment", "read");
 }
 
 async function loadCartPricing(req, storeId) {

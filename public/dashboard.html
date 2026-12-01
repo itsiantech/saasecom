@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/css/style-settings.css?v=1" />
   <link rel="stylesheet" href="/css/categories.css" />
   <link rel="stylesheet" href="/css/product-form.css" />
-  <link rel="stylesheet" href="/css/settings-dashboard.css?v=9" />
+  <link rel="stylesheet" href="/css/settings-dashboard.css?v=10" />
   <link rel="stylesheet" href="/css/installments.css?v=1" />
   <link rel="stylesheet" href="/css/retail-installments.css?v=1" />
   <link rel="stylesheet" href="/css/product-catalog.css?v=1" />
@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="/css/accounts.css?v=2" />
   <link rel="stylesheet" href="/css/spec-manager.css?v=1" />
   <link rel="stylesheet" href="/css/builder-manager.css?v=2" />
+  <link rel="stylesheet" href="/css/staff.css?v=3" />
   <!-- Font Awesome Free (icon library) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="/js/style-settings.js?v=2"></script>
@@ -297,6 +298,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18h1.6a1.4 1.4 0 0 0 0-2.8h-1.1a2.2 2.2 0 0 1 0-4.4h5.6A2.9 2.9 0 0 0 21 11a8 8 0 0 0-9-8z"/><circle cx="7.5" cy="10.5" r="1.1"/><circle cx="9.5" cy="6.8" r="1.1"/><circle cx="14" cy="6.2" r="1.1"/></svg>
           Style Settings
         </a>
+        <a href="#" class="nav-item" data-view="staff" id="navStaff">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 8h5M19.5 5.5v5"/></svg>
+          Staff &amp; Admin
+        </a>
         <a href="/settings.html" class="nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.89a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.5a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
           Store Settings
@@ -356,6 +361,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
                 <span id="themeLabel">Light mode</span>
               </button>
+              <button class="logout-btn" id="profileBtn" type="button">Profile ও নিরাপত্তা</button>
               <a class="logout-btn sb-ghost" href="/portal.html">আমার অ্যাকাউন্ট</a>
               <button class="logout-btn" id="logoutBtn">Logout</button>
             </div>
@@ -1186,6 +1192,8 @@
             <div class="settings-menu-group">Courier</div>
             <button class="settings-menu-item" data-pane="courier-api" type="button">Courier API <span class="off-badge" data-courier-off hidden>Off</span></button>
             <button class="settings-menu-item" data-pane="fraud-check" type="button">Courier fraud check <span class="off-badge" data-fraud-off hidden>Off</span></button>
+            <div class="settings-menu-group" data-group="google-drive">Integrations</div>
+            <button class="settings-menu-item" data-pane="google-drive" type="button">Google Drive sync</button>
             <div class="settings-menu-group">Protection</div>
             <button class="settings-menu-item" data-pane="protection" type="button">Order protection</button>
             <div class="settings-menu-group">Notifications</div>
@@ -1221,6 +1229,11 @@
                     <label for="logoHeight">Height (px)</label>
                     <input id="logoHeight" type="number" min="1" max="2000" placeholder="40" />
                   </div>
+                </div>
+                <div class="pf-field">
+                  <label for="logoSize">Theme logo size (px)</label>
+                  <input id="logoSize" type="number" min="16" max="240" placeholder="76" />
+                  <p class="pf-note">Theme storefront er logo er height (Theme 3 default 76px)। Khali rakhle theme er nijer size use hobe. Width/Height upore classic header/checkout er jonno.</p>
                 </div>
                 <div class="pf-field">
                   <label for="siteTitle">Website title</label>
@@ -2690,6 +2703,85 @@
                   <div class="sst-actions">
                     <button class="pf-btn-sm" type="button" id="fraudPathaoTestBtn">Test Connection</button>
                     <span class="sst-result" id="fraudPathaoResult"></span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ===== GOOGLE DRIVE SYNC ===== -->
+            <section class="settings-pane" data-pane="google-drive">
+              <div class="pf-card">
+                <div class="pf-card-head">
+                  <h3>Google Drive sync</h3>
+                  <span class="gd-badge gd-muted" id="gdBadge">Load হচ্ছে…</span>
+                </div>
+                <div class="settings-body">
+                  <p class="pf-note">Order gulo apnar nijer Google account er ekta Sheet e auto chole jay — notun order, status change, payment ar courier update. Sheet <strong>apnar Drive ei</strong> thake; ei app shudhu <strong>nije je file baniyeche segulo-i</strong> khulte pare — apnar Drive er onno kono file dekha ba pora sombhob na.</p>
+                  <div id="gdNotConnected">
+                    <p class="pf-note">Connect kora nei — Connect korle ekhon theke notun order gulo sheet e jabe, ar purono order gulo <strong>Purono order export</strong> diye pathate parben.</p>
+                    <div class="sst-actions">
+                      <button class="pf-btn-sm" type="button" id="gdConnectBtn">Google diye Connect korun</button>
+                    </div>
+                  </div>
+                  <div id="gdConnected" hidden>
+                    <div class="gd-meta" id="gdMeta"></div>
+                    <p class="pf-note gd-attention" id="gdAttention" hidden></p>
+                    <div class="sst-actions" id="gdActions"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pf-card" id="gdSettingsCard" hidden>
+                <div class="pf-card-head"><h3>Event settings</h3></div>
+                <div class="settings-body">
+                  <p class="pf-note">Kon event hole sheet e update jabe — column list fixed, kono picker nei:</p>
+                  <label class="settings-check"><input type="checkbox" id="gdEventNewOrder" /> Notun order</label>
+                  <label class="settings-check"><input type="checkbox" id="gdEventStatusChange" /> Status change</label>
+                  <label class="settings-check"><input type="checkbox" id="gdEventPayment" /> Payment update</label>
+                  <label class="settings-check"><input type="checkbox" id="gdEventCourier" /> Courier update</label>
+                  <label class="settings-check"><input type="checkbox" id="gdPhoneMasking" /> Phone number mask korun (017***678)</label>
+                  <div class="sst-actions">
+                    <button class="pf-btn-sm" type="button" id="gdSaveSettingsBtn">Save</button>
+                    <span class="sst-result" id="gdSaveSettingsResult"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pf-card" id="gdExportCard" hidden>
+                <div class="pf-card-head"><h3>Purono order export</h3></div>
+                <div class="settings-body">
+                  <p class="pf-note">Connect korar <strong>age er</strong> order gulo sheet e nei — date range diye export korle segulo batch e queue e giye sheet e pathano hobe. Age thekei synced order gulo skip hobe, kono duplicate row hobe na. Max 93 diner range, 5000 order ekbare.</p>
+                  <div class="pf-grid-2">
+                    <div class="pf-field">
+                      <label for="gdExportFrom">From</label>
+                      <input id="gdExportFrom" type="date" />
+                    </div>
+                    <div class="pf-field">
+                      <label for="gdExportTo">To</label>
+                      <input id="gdExportTo" type="date" />
+                    </div>
+                  </div>
+                  <div class="sst-actions">
+                    <button class="pf-btn-sm" type="button" id="gdExportBtn">Export korun</button>
+                    <span class="sst-result" id="gdExportResult"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pf-card" id="gdLogCard" hidden>
+                <div class="pf-card-head">
+                  <h3>Sync log</h3>
+                  <div class="sst-actions">
+                    <button class="pf-btn-sm" type="button" id="gdRetryBtn">Retry (failed / pending)</button>
+                    <button class="pf-btn-sm" type="button" id="gdRefreshLogBtn">Refresh</button>
+                  </div>
+                </div>
+                <div class="settings-body">
+                  <div class="gd-log-wrap">
+                    <table class="gd-log">
+                      <thead><tr><th>সময়</th><th>Action</th><th>Order</th><th>Message</th><th></th></tr></thead>
+                      <tbody id="gdLogBody"><tr><td colspan="5">Log nei</td></tr></tbody>
+                    </table>
                   </div>
                 </div>
               </div>
@@ -4401,6 +4493,28 @@
         <div id="genreRoot"></div>
       </section><!-- /#view-book-genres -->
 
+      <!-- ===================== STAFF & ADMIN VIEW ===================== -->
+      <section class="view" id="view-staff" hidden>
+        <div class="topbar">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <button class="menu-btn" data-menu aria-label="Menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+            <div>
+              <h1>Staff &amp; Admin</h1>
+              <p class="crumb">দোকানের অ্যাডমিন অ্যাকাউন্ট · রোল অনুযায়ী কী দেখতে ও বদলাতে পারবে</p>
+            </div>
+          </div>
+          <div class="pc-top-actions">
+            <button type="button" class="btn-add" id="staffNewBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+              নতুন সদস্য
+            </button>
+          </div>
+        </div>
+        <div id="staffRoot"></div>
+      </section><!-- /#view-staff -->
+
       <!-- ===================== FOOTER ===================== -->
       <footer class="dash-footer">
         <div class="footer-left">
@@ -4675,6 +4789,114 @@
     </div>
   </div>
 
+  <!-- staff member add / edit modal -->
+  <div class="modal-overlay" id="staffOverlay">
+    <div class="modal" style="max-width:520px;">
+      <h3 id="staffModalTitle">নতুন সদস্য</h3>
+      <form id="staffForm" novalidate>
+        <div class="field">
+          <label for="sfName">নাম</label>
+          <input id="sfName" type="text" maxlength="80" placeholder="যেমন: Rina Begum" />
+        </div>
+        <div class="field">
+          <label for="sfEmail">Email (লগইনে ব্যবহার হবে)</label>
+          <input id="sfEmail" type="email" autocomplete="off" placeholder="rina@dokan.com" />
+        </div>
+        <div class="field">
+          <label for="sfRole">রোল</label>
+          <select id="sfRole"></select>
+          <p class="stf-role-hint" id="sfRoleHint"></p>
+        </div>
+        <div class="field" id="sfPassField">
+          <label for="sfPassword">সাময়িক পাসওয়ার্ড</label>
+          <div class="stf-pw-row">
+            <input id="sfPassword" type="text" autocomplete="new-password" />
+            <button type="button" class="stf-copy" id="sfCopyBtn">কপি</button>
+          </div>
+          <p class="stf-role-hint">কমপক্ষে ৮ অক্ষর, ইংরেজি লেটার ও সংখ্যা রাখুন। এই পাসওয়ার্ড দিয়ে লগইন করলেই নিজের পাসওয়ার্ড বদলাতে হবে।</p>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="staffCancel">বাতিল</button>
+          <button type="submit" class="btn-gold" id="staffSave">সেভ করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- staff password reset modal -->
+  <div class="modal-overlay" id="staffPwOverlay">
+    <div class="modal" style="max-width:460px;">
+      <h3>নতুন পাসওয়ার্ড দিন</h3>
+      <p class="stf-modal-sub" id="staffPwWho">—</p>
+      <div class="field">
+        <label for="staffPwInput">সাময়িক পাসওয়ার্ড</label>
+        <div class="stf-pw-row">
+          <input id="staffPwInput" type="text" autocomplete="new-password" />
+          <button type="button" class="stf-copy" id="staffPwCopy">কপি</button>
+        </div>
+      </div>
+      <p class="stf-role-hint">পাঠিয়ে দিন — ওনার প্রথম লগইনেই সিস্টেম এটি বদলাতে বলবে।</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="staffPwCancel">বাতিল</button>
+        <button type="button" class="btn-gold" id="staffPwOk">সেট করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- own account: password + email -->
+  <div class="modal-overlay" id="profileOverlay">
+    <div class="modal" style="max-width:520px;">
+      <h3 id="pfTitle">আমার অ্যাকাউন্ট</h3>
+      <p class="stf-modal-sub" id="pfSub">—</p>
+
+      <div class="pf-card" id="pfForceNote" hidden>
+        <p class="pf-note" style="margin:0;">স্বাগতম! প্রথমে নিজের পাসওয়ার্ডটি বদলে নিন — বদলানোর পরে অ্যাডমিন প্যানেল চালু হবে।</p>
+      </div>
+
+      <form id="pfPassForm" novalidate>
+        <div class="field" id="pfCurrentWrap">
+          <label for="pfCurrent">বর্তমান পাসওয়ার্ড</label>
+          <input id="pfCurrent" type="password" autocomplete="current-password" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="pfNext">নতুন পাসওয়ার্ড</label>
+            <input id="pfNext" type="password" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label for="pfNext2">আবার লিখুন</label>
+            <input id="pfNext2" type="password" autocomplete="new-password" />
+          </div>
+        </div>
+        <p class="stf-role-hint">কমপক্ষে ৮ অক্ষর, ইংরেজি লেটার ও সংখ্যা থাকতে হবে।</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="pfPassCancel" hidden>বাতিল</button>
+          <button type="submit" class="btn-gold" id="pfPassSave">পাসওয়ার্ড বদলান</button>
+        </div>
+      </form>
+
+      <div class="stf-sep" id="pfMailSep"></div>
+
+      <form id="pfMailForm" novalidate>
+        <div class="field">
+          <label for="pfName">নাম</label>
+          <input id="pfName" type="text" maxlength="80" />
+        </div>
+        <div class="field">
+          <label for="pfEmail">Email</label>
+          <input id="pfEmail" type="email" autocomplete="off" />
+        </div>
+        <div class="field" id="pfMailPwWrap" hidden>
+          <label for="pfMailPw">Email বদলাতে পাসওয়ার্ড দিন</label>
+          <input id="pfMailPw" type="password" autocomplete="current-password" />
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-ghost" id="pfMailSave">নাম / Email সেভ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- payment deadline ban — owner panel lock -->
   <div class="billing-lock" id="billingLock" hidden>
     <div class="bl-card" role="dialog" aria-modal="true" aria-labelledby="blLockTitle">
@@ -4695,16 +4917,17 @@
   <div class="toast" id="toast"></div>
 
   <script src="/js/store-hint.js?v=1"></script>
-  <script src="/js/api-session.js?v=3"></script>
+  <script src="/js/api-session.js?v=4"></script>
   <script src="/js/platform-brand.js?v=1"></script>
   <script src="/js/dashboard-addons.js?v=1"></script>
-  <script src="/js/dashboard.js?v=25"></script>
+  <script src="/js/dashboard.js?v=28"></script>
   <script src="/js/overview.js?v=1"></script>
   <script src="/js/form-guard.js?v=2"></script>
   <script src="/js/categories.js"></script>
   <script src="/js/brands.js"></script>
   <script src="/js/product-form.js?v=5"></script>
-  <script src="/js/settings-dashboard.js?v=25"></script>
+  <script src="/js/settings-dashboard.js?v=27"></script>
+  <script src="/js/google-drive-admin.js?v=1"></script>
   <script src="/js/installments-admin.js?v=1"></script>
   <script src="/js/retail-installments-admin.js?v=1"></script>
   <script src="/js/orders.js?v=6"></script>
@@ -4720,6 +4943,8 @@
   <script src="/js/accounts.js?v=2"></script>
   <script src="/js/spec-manager.js?v=1"></script>
   <script src="/js/builder-manager.js?v=1"></script>
+  <script src="/js/profile.js?v=3"></script>
+  <script src="/js/staff.js?v=2"></script>
   <script src="/js/sidebar-scroll.js?v=1"></script>
 </body>
 </html>

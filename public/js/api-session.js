@@ -309,8 +309,12 @@
   }
 
   async function request(url, options) {
-    let res = await rawFetch(url, options);
+    const opts = options || {};
+    let res = await rawFetch(url, opts);
     if (res.status !== 401) return finish(res);
+    // Some endpoints answer 401 to mean "that password was wrong" — refreshing or
+    // prompting re-login there would bury the real message.
+    if (opts.noRetry) return res;
 
     if (isTenant()) {
       // cookie session ended (or a different store) — the tenant login page

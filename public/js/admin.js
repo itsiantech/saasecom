@@ -75,7 +75,7 @@ const fmtLimit = (n) => (n === 0 ? "∞" : Number(n || 0).toLocaleString("en-IN"
     return;
   }
 
-  await Promise.all([loadStats(), loadPlans(), loadFeatures(), loadStores(), loadSaas(), loadTheme(), loadLanding(), loadPayments(), loadBillingSettings(), loadAddonsAdmin()]);
+  await Promise.all([loadStats(), loadPlans(), loadFeatures(), loadStores(), loadSaas(), loadTheme(), loadLanding(), loadPayments(), loadBillingSettings(), loadGoogleDriveStatus(), loadAddonsAdmin()]);
 })();
 
 /* ---------- feature registry (same list the backend enforces) ---------- */
@@ -1246,6 +1246,30 @@ $("saasToggle").addEventListener("change", async (e) => {
     e.target.checked = !e.target.checked;
   }
 });
+
+/* ---------- settings (Google Drive sync OAuth status) ---------- */
+const gdEsc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function renderGoogleDriveStatus(d) {
+  const row = (label, ok, detail) =>
+    `<p class="count" style="display:flex;justify-content:space-between;gap:14px;margin:0;padding:7px 0;border-bottom:1px solid var(--line, #1d3149);">
+      <span>${gdEsc(label)}</span><b style="color:${ok ? "#4ade80" : "#fbbf24"}">${gdEsc(detail)}</b></p>`;
+  $("googleDriveGrid").innerHTML =
+    row("Google Client ID", d.clientIdConfigured, d.clientIdConfigured ? "ঠিক আছে" : "পাওয়া যায়নি") +
+    row("Google Client Secret (env)", d.clientSecretConfigured, d.clientSecretConfigured ? "সেট করা আছে" : "পাওয়া যায়নি") +
+    `<p class="count" style="display:flex;justify-content:space-between;gap:14px;margin:0;padding:7px 0;border-bottom:1px solid var(--line, #1d3149);">
+      <span>Redirect URI</span><code style="color:var(--muted, #8aa0b6);font-size:12px;text-align:right">${gdEsc(d.redirectUri || "APP_URL সেট না থাকায় বানানো যায়নি")}</code></p>`;
+}
+
+async function loadGoogleDriveStatus() {
+  try {
+    const res = await fetch("/api/admin/settings/google-drive", {
+      headers: { Authorization: "Bearer " + token },
+    });
+    renderGoogleDriveStatus(await res.json());
+  } catch { /* ignore */ }
+}
 
 /* ---------- admin design colors ---------- */
 const THEME_CACHE_KEY = "luxe_admin_theme_vars";

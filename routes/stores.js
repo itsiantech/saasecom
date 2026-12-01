@@ -6,6 +6,7 @@ const Plan = require("../models/Plan");
 const Subscription = require("../models/Subscription");
 const dns = require("dns").promises;
 const { auth } = require("../middleware/auth");
+const staffAccess = require("../lib/staffAccess");
 const { RESERVED_SUBS, SUB_RE, normalizeDomain, platformDomain, platformTarget } = require("../lib/hostStore");
 const { storefrontUrl } = require("../lib/storefrontUrl");
 const { normalizeSlug } = require("../lib/storeSlug");
@@ -106,12 +107,20 @@ router.get("/mine", auth, async (req, res) => {
 router.get("/current", auth, async (req, res) => {
   const store = req.store;
   if (!store) return res.status(404).json({ message: "Store pawa jayni" });
+  const actor = req.actor || (await staffAccess.actorOf(req));
   res.json({
     id: String(store._id),
     slug: store.slug,
     name: store.name,
     storefrontUrl: await storefrontUrl(store),
     access: await featuresForStore(store),
+    // who the dashboard is talking to, and — for staff — the module levels
+    // their preset grants. Owners and the platform send no map: everything
+    // they have is already in `access`.
+    actor: actor
+      ? { kind: actor.kind, role: actor.role, name: actor.name, email: actor.email || "" }
+      : null,
+    permissions: actor && actor.kind === "staff" ? actor.levels : null,
   });
 });
 

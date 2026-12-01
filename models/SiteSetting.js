@@ -8,6 +8,8 @@ const siteSettingSchema = new mongoose.Schema(
     logo: { type: String, default: "" },
     logoWidth: { type: Number, default: 120 },
     logoHeight: { type: Number, default: 40 },
+    // theme storefront logo height in px; 0 = theme's own default
+    logoSize: { type: Number, default: 0 },
     siteTitle: { type: String, default: "" },
     favicon: { type: String, default: "" },
     footerLogo: { type: String, default: "" },
