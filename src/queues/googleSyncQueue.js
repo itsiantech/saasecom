@@ -59,6 +59,12 @@ function engine() {
   return require("../../services/googleSheetsSync");
 }
 
+/* BullMQ rejects any custom jobId whose colon-count isn't exactly 2 (classes/job.js),
+ * and store/event ids are opaque hex, so the separator has to be something else. */
+function syncJobId(payload) {
+  return ["gds", payload.storeId, payload.eventId, Date.now().toString(36)].join("-");
+}
+
 async function enqueueGoogleSync(payload) {
   if (!queueEnabled()) {
     setImmediate(() => {
@@ -68,7 +74,7 @@ async function enqueueGoogleSync(payload) {
     });
     return { inline: true };
   }
-  const jobId = `gds:${payload.storeId}:${payload.eventId}:${Date.now().toString(36)}`;
+  const jobId = syncJobId(payload);
   await getQueue().add("sync", payload, { ...JOB_OPTIONS, jobId });
   return { queued: true, jobId };
 }
@@ -139,6 +145,7 @@ module.exports = {
   queueEnabled,
   getQueue,
   getConnection,
+  syncJobId,
   enqueueGoogleSync,
   processJob,
   startGoogleSyncWorker,

@@ -993,3 +993,17 @@ test("POST /google/export: audit with from/to + engine result; bad body → 400"
   assert.equal(bad.status, 400);
   assert.match(bad.body.message, /From date thik nei/);
 });
+
+test("syncJobId: BullMQ-er custom jobId rule mane (purono colon-format prod-e throw korto)", () => {
+  const id = queueModule.syncJobId({
+    storeId: "68f1a2b3c4d5e6f7a8b9c0d1",
+    eventId: "68f1a2b3c4d5e6f7a8b9c0d2",
+  });
+  // bullmq classes/job.js: jobId e kolon thakle exactly 3 part lagbe, na hole throw
+  const bullmqAllows = (jobId) => !(jobId.includes(":") && jobId.split(":").length !== 3);
+  assert.ok(bullmqAllows(id), "rejected by BullMQ: " + id);
+  assert.equal(id.split("-")[0], "gds");
+  assert.ok(id.length < 120);
+  assert.ok(!bullmqAllows("gds:68f1a2b3c4d5e6f7a8b9c0d1:68f1a2b3c4d5e6f7a8b9c0d2:mk3j2"),
+    "colon-based id must NOT be accepted");
+});
