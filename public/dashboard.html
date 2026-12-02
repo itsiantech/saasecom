@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="/css/spec-manager.css?v=1" />
   <link rel="stylesheet" href="/css/builder-manager.css?v=2" />
   <link rel="stylesheet" href="/css/staff.css?v=3" />
+  <link rel="stylesheet" href="/css/pages.css?v=1" />
   <!-- Font Awesome Free (icon library) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="/js/style-settings.js?v=2"></script>
@@ -89,6 +90,27 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
           Brands
         </a>
+        <div class="nav-group" id="navGroupPages">
+          <div class="nav-parent-row">
+            <a href="#" class="nav-item" data-view="pages">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+              Pages
+            </a>
+            <button class="nav-toggle" type="button" aria-expanded="true" aria-controls="pagesSubmenu" aria-label="Toggle Pages submenu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+          </div>
+          <div class="nav-sub" id="pagesSubmenu">
+            <a href="#" class="nav-item" data-view="add-page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+              Add New Page
+            </a>
+            <a href="#" class="nav-item" data-view="pages">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+              Page List
+            </a>
+          </div>
+        </div>
         <div class="nav-group" id="navGroupBooks" hidden>
           <div class="nav-parent-row">
             <a href="#" class="nav-item" data-view="authors" id="navBooks">
@@ -1402,6 +1424,7 @@
                       <div class="mn-tabs" role="tablist" aria-label="Menu source">
                         <button type="button" class="mn-tab active" data-menu-tab="pages" role="tab" aria-selected="true">Pages</button>
                         <button type="button" class="mn-tab" data-menu-tab="categories" role="tab" aria-selected="false">Categories</button>
+                        <button type="button" class="mn-tab" data-menu-tab="cms" role="tab" aria-selected="false" hidden>My Pages</button>
                         <button type="button" class="mn-tab" data-menu-tab="publishers" role="tab" aria-selected="false" hidden>Publishers</button>
                       </div>
                     </div>
@@ -4515,6 +4538,43 @@
         <div id="staffRoot"></div>
       </section><!-- /#view-staff -->
 
+      <!-- ===================== PAGES (CMS) VIEW ===================== -->
+      <section class="view" id="view-pages" hidden>
+        <div class="topbar">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <button class="menu-btn" data-menu aria-label="Menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+            <div>
+              <h1>Pages</h1>
+              <p class="crumb">সাইটের তথ্য পেজ — About, কনট্যাক্ট, নীতিমালা</p>
+            </div>
+          </div>
+          <div class="pc-top-actions">
+            <button type="button" class="btn-add" id="pageNewBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+              নতুন পেজ
+            </button>
+          </div>
+        </div>
+        <div id="pagesRoot"></div>
+      </section><!-- /#view-pages -->
+
+      <section class="view" id="view-add-page" hidden>
+        <div class="topbar">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <button class="menu-btn" data-menu aria-label="Menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+            <div>
+              <h1 id="pageFormHeading">Add New Page</h1>
+              <p class="crumb">টাইটেল, স্লাগ, ছবি ও কনটেন্ট — এডিটর থেকে সরাসরি লেখা যায়</p>
+            </div>
+          </div>
+        </div>
+        <div id="pageFormRoot"></div>
+      </section><!-- /#view-add-page -->
+
       <!-- ===================== FOOTER ===================== -->
       <footer class="dash-footer">
         <div class="footer-left">
@@ -4920,13 +4980,13 @@
   <script src="/js/api-session.js?v=4"></script>
   <script src="/js/platform-brand.js?v=1"></script>
   <script src="/js/dashboard-addons.js?v=1"></script>
-  <script src="/js/dashboard.js?v=28"></script>
+  <script src="/js/dashboard.js?v=29"></script>
   <script src="/js/overview.js?v=1"></script>
   <script src="/js/form-guard.js?v=2"></script>
   <script src="/js/categories.js"></script>
   <script src="/js/brands.js"></script>
   <script src="/js/product-form.js?v=5"></script>
-  <script src="/js/settings-dashboard.js?v=27"></script>
+  <script src="/js/settings-dashboard.js?v=28"></script>
   <script src="/js/google-drive-admin.js?v=1"></script>
   <script src="/js/installments-admin.js?v=1"></script>
   <script src="/js/retail-installments-admin.js?v=1"></script>
@@ -4945,6 +5005,7 @@
   <script src="/js/builder-manager.js?v=1"></script>
   <script src="/js/profile.js?v=3"></script>
   <script src="/js/staff.js?v=2"></script>
+  <script src="/js/pages-admin.js?v=4"></script>
   <script src="/js/sidebar-scroll.js?v=1"></script>
 </body>
 </html>

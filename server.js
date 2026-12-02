@@ -78,6 +78,7 @@ app.use("/api/plans", require("./routes/plans"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/categories", require("./routes/categories"));
 app.use("/api/brands", require("./routes/brands"));
+app.use("/api/pages", require("./routes/pages"));
 app.use("/api/product-form", require("./routes/productForm"));
 // Isolated module: lens selector admin must never stop the app from booting.
 try {
@@ -237,6 +238,14 @@ app.get("/admin.html", async (req, res, next) => {
     next(err);
   }
 });
+
+// TinyMCE comes from npm but runs in the panel. Serving it under /js/ reuses
+// the one prefix the shop-host nginx already routes to Express, so no nginx
+// rule is needed for white-label admin panels.
+app.use(
+  "/js/vendor/tinymce",
+  express.static(path.join(__dirname, "node_modules/tinymce"), { maxAge: "7d", index: false })
+);
 
 app.use(express.static("public"));
 

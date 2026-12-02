@@ -99,6 +99,10 @@ function switchView(viewName) {
     if (window.blacklistPage) window.blacklistPage.open();
   } else if (viewName === "staff") {
     if (window.staffPage) window.staffPage.open();
+  } else if (viewName === "pages") {
+    if (window.pagesPage) window.pagesPage.open("list");
+  } else if (viewName === "add-page") {
+    if (window.pagesPage) window.pagesPage.open("form");
   } else if (viewName === "suppliers") {
     if (window.supplierPage) window.supplierPage.open();
   } else if (viewName === "supplier-history") {
@@ -174,6 +178,8 @@ const VIEW_MODULES = {
   builder: "productBuilder",
   categories: "categories",
   brands: "brands",
+  pages: "pages",
+  "add-page": "pages",
   orders: "orders",
   "order-detail": "orders",
   blacklist: "orders",
@@ -241,7 +247,7 @@ function canWrite(key) {
 window.canWrite = canWrite;
 
 // "read" role-e notun form khulleo save hobe na — tai add-view nav thekei oppo
-const WRITE_VIEWS = { "add-product": "products" };
+const WRITE_VIEWS = { "add-product": "products", "add-page": "pages" };
 
 function viewAllowed(viewName) {
   const key = VIEW_MODULES[viewName];
@@ -270,6 +276,8 @@ function applyStoreAccess(access) {
   if (productGroup) productGroup.hidden = !moduleOn("products");
   const supplierGroup = document.getElementById("navGroupSuppliers");
   if (supplierGroup) supplierGroup.hidden = !moduleOn("supplierPortal");
+  const pageGroup = document.getElementById("navGroupPages");
+  if (pageGroup) pageGroup.hidden = !moduleOn("pages");
   const funnelGroups = { navGroupReports: "reports", navGroupInventory: "inventory", navGroupAccounts: "accounts" };
   Object.entries(funnelGroups).forEach(([id, key]) => {
     if (moduleOn(key)) return;

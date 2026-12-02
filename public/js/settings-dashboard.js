@@ -84,6 +84,7 @@
     menuLoaded: false,
     menuDirty: false,
     menuPublishers: [],
+    menuPages: [],
     invoicePreviewMode: "retail",
     international: JSON.parse(JSON.stringify(INTERNATIONAL_DEFAULTS)),
     internationalLoaded: false,
@@ -1400,10 +1401,19 @@
     return new Map((state.menuPublishers || []).map((row) => [String(row.id), row]));
   }
 
+  // CMS pages are keyed by slug — the menu stores the slug, never the id
+  function menuPageLookup() {
+    return new Map((state.menuPages || []).map((row) => [String(row.slug || "").toLowerCase(), row]));
+  }
+
   function menuNodeLabel(node, lookup) {
     if (node.type === "page") {
       const page = MENU_PAGE_BY_REF.get(String(node.ref));
       return page ? page.label : node.label || "Page removed";
+    }
+    if (node.type === "cms") {
+      const page = menuPageLookup().get(String(node.ref).toLowerCase());
+      return page ? page.name || "Untitled" : node.label || "Page removed";
     }
     if (node.type === "publisher") {
       const publisher = menuPublisherLookup().get(String(node.ref));
@@ -1478,10 +1488,14 @@
     const out = [];
     raw.forEach((row) => {
       if (!row || typeof row !== "object") return;
-      const type = row.type === "page" || row.type === "category" || row.type === "publisher" ? row.type : null;
+      const type =
+        row.type === "page" || row.type === "category" || row.type === "publisher" || row.type === "cms"
+          ? row.type
+          : null;
       const ref = String(row.ref || "").trim();
       if (!type || !ref) return;
       if (type === "page" && !MENU_PAGE_BY_REF.has(ref)) return;
+      if (type === "cms" && !menuPageLookup().has(ref.toLowerCase())) return;
       const key = type + ":" + ref;
       if (seen.has(key)) return;
       seen.add(key);
@@ -1549,6 +1563,15 @@
         depth: 0,
       }));
     }
+    if (state.menuTab === "cms") {
+      return (state.menuPages || []).map((row) => ({
+        type: "cms",
+        ref: String(row.slug || ""),
+        label: row.name || "Untitled",
+        meta: "/page/" + row.slug + (row.status === "draft" ? " · draft" : ""),
+        depth: 0,
+      }));
+    }
     return MENU_PAGES.filter((page) => page.ref !== "publishers" || booksModuleOn()).map((page) => ({
       type: "page",
       ref: page.ref,
@@ -1586,6 +1609,8 @@
         ? "Kono category nei — age Categories page theke category banan."
         : state.menuTab === "publishers"
         ? "Kono publisher nei — Books → Publishers page theke প্রকাশনী banan."
+        : state.menuTab === "cms"
+        ? "Kono page nei — Pages → Add New Page theke পেজ banan."
         : "Kono page nei.";
     }
   }
@@ -1824,6 +1849,9 @@
       } else if (type === "publisher") {
         if (!menuPublisherLookup().has(String(ref))) return;
         state.menu.push({ id: menuNewId(), type: "publisher", ref, children: [] });
+      } else if (type === "cms") {
+        if (!menuPageLookup().has(String(ref).toLowerCase())) return;
+        state.menu.push({ id: menuNewId(), type: "cms", ref: String(ref).toLowerCase(), children: [] });
       } else {
         const category = lookup.get(String(ref));
         if (!category) return;
@@ -1837,7 +1865,7 @@
   document.querySelectorAll("[data-menu-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const tab = btn.dataset.menuTab;
-      state.menuTab = tab === "categories" || tab === "publishers" ? tab : "pages";
+      state.menuTab = ["categories", "publishers", "cms"].includes(tab) ? tab : "pages";
       document.querySelectorAll("[data-menu-tab]").forEach((tab) => {
         const active = tab === btn;
         tab.classList.toggle("active", active);
@@ -4646,6 +4674,12 @@
     if (trackingGroup) trackingGroup.hidden = !featureAllowed("serverSideTracking");
     const gdGroup = document.querySelector('#settingsMenu [data-group="google-drive"]');
     if (gdGroup) gdGroup.hidden = !featureAllowed("googleDriveSync");
+    // the menu builder's CMS Pages tab only exists while the module is on
+    const cmsTab = document.querySelector('[data-menu-tab="cms"]');
+    if (cmsTab) {
+      cmsTab.hidden = !featureAllowed("pages");
+      if (cmsTab.hidden && state.menuTab === "cms") state.menuTab = "pages";
+    }
     const active = document.querySelector("#settingsMenu .settings-menu-item.active");
     if (active && active.hidden) showPane("header");
 
@@ -4772,6 +4806,7 @@
       enabled: row.enabled !== false,
     }));
     state.homeSectionsLoaded = Array.isArray(data.homeSections);
+    state.menuPages = Array.isArray(data.menuPages) ? data.menuPages : [];
     state.menu = menuFromDraft(Array.isArray(data.menu) ? data.menu : []);
     state.menuLoaded = Array.isArray(data.menu);
     state.menuDirty = false;

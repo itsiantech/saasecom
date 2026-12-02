@@ -9,6 +9,7 @@ const Attribute = require("../models/Attribute");
 const AttributeTerm = require("../models/AttributeTerm");
 const Author = require("../models/Author");
 const Publisher = require("../models/Publisher");
+const Page = require("../models/Page");
 const Review = require("../models/Review");
 const HeroSlide = require("../models/HeroSlide");
 const SiteSetting = require("../models/SiteSetting");
@@ -1146,7 +1147,7 @@ async function listHome(req, res, next) {
 async function getStoreInfo(req, res, next) {
   try {
     const store = req.publicStore;
-    const [site, faviconDoc, settingsDoc, international, wholesale, social, map, menuCategories, menuPublishers, access, books] = await Promise.all([
+    const [site, faviconDoc, settingsDoc, international, wholesale, social, map, menuCategories, menuPublishers, menuPages, access, books] = await Promise.all([
       SiteSetting.findOne({ store: store._id }).lean(),
       ShopFavicon.findOne({ store: store._id }).lean(),
       StoreSettings.findOne({ storeId: store._id }).select("seo").lean(),
@@ -1159,6 +1160,11 @@ async function getStoreInfo(req, res, next) {
         .lean(),
       Publisher.find({ store: store._id, deletedAt: null, status: "published" })
         .select("_id name nameBn slug")
+        .lean(),
+      Page.find({ store: store._id, status: "published" })
+        .select("slug title")
+        .sort({ createdAt: -1 })
+        .limit(200)
         .lean(),
       featuresForStore(store),
       bookState(store._id),
@@ -1199,6 +1205,8 @@ async function getStoreInfo(req, res, next) {
         categories: menuCategories,
         publishers: books.active ? menuPublishers : [],
         booksActive: books.active,
+        // off module = empty list, so every cms item drops out of the nav
+        pages: access.features.pages ? menuPages : [],
         language: store.language,
       }),
       googleSeo: buildGoogleSeo(map),

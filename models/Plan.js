@@ -24,6 +24,7 @@ const planSchema = new mongoose.Schema(
       orders: { type: Boolean },
       categories: { type: Boolean },
       brands: { type: Boolean },
+      pages: { type: Boolean },
       customers: { type: Boolean },
       settings: { type: Boolean },
       wholesale: { type: Boolean },

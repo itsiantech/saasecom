@@ -28,6 +28,7 @@ const MODULE_BN = {
   products: "পণ্য",
   categories: "ক্যাটাগরি",
   brands: "ব্র্যান্ড",
+  pages: "পেজ",
   orders: "অর্ডার",
   customers: "ক্রেতা",
   settings: "সেটিংস",

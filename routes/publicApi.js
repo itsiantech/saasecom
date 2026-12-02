@@ -90,6 +90,8 @@ router.get("/publishers/:slug", catalog.getPublisher);
 router.get("/genres", catalog.listBookGenres);
 router.get("/hero-slides", catalog.listHeroSlides);
 router.get("/flash-sales", catalog.listFlashSales);
+// CMS pages (module "pages"); both 404 while the store has it off
+router.use("/pages", require("./publicPages"));
 // published theme + tokens for the storefront; ?preview=<token> serves the draft
 router.get("/appearance", appearance.publicAppearance);
 

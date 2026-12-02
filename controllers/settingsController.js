@@ -20,6 +20,7 @@ const InvoiceSetting = require("../models/InvoiceSetting");
 const User = require("../models/User");
 const Category = require("../models/Category");
 const Publisher = require("../models/Publisher");
+const Page = require("../models/Page");
 const Store = require("../models/Store");
 const { getStoreId } = require("../lib/tenantContext");
 const { scopedKey, isScopedKey, unscopeKey, keysForStore } = require("../lib/settingsScope");
@@ -471,9 +472,11 @@ function gatewayView(g) {
   };
 }
 
-async function buildAdminPayload() {
+async function buildAdminPayload(options = {}) {
+  // the menu builder only offers the Pages tab when the module is on
+  const pagesOn = options.pagesOn !== false;
   const storeId = getStoreId();
-  const [settings, social, manual, areas, classes, intl, wd, cats, pubs, mobileManual, bankManual, gateways, fields,
+  const [settings, social, manual, areas, classes, intl, wd, cats, pubs, pages, mobileManual, bankManual, gateways, fields,
     emailSetting, emailTemplates, smsSetting, invoiceSetting] =
     await Promise.all([
       getSettingsMap(),
@@ -485,6 +488,7 @@ async function buildAdminPayload() {
       ShippingWeightDimension.find({}).sort({ sortOrder: 1 }).lean(),
       Category.find({}).sort({ order: 1 }).lean(),
       Publisher.find({ status: "published", deletedAt: null }).select("name nameBn slug").sort({ name: 1 }).limit(500).lean(),
+      Page.find({ status: { $ne: "trashed" } }).select("slug title status").sort({ createdAt: -1 }).limit(200).lean(),
       PaymentMobileManual.find({}).sort({ sortOrder: 1 }).lean(),
       PaymentBankManual.find({}).sort({ sortOrder: 1 }).lean(),
       PaymentGateway.find({}).sort({ sortOrder: 1 }).lean(),
@@ -503,6 +507,7 @@ async function buildAdminPayload() {
     menu: buildMenu(settings.storefront_menu, {
       categories: cats.filter((row) => row.status !== "trashed" && !row.deletedAt),
       publishers: pubs,
+      pages: pagesOn ? pages.filter((row) => row.status === "published") : [],
       language: "en",
     }),
     // menu builder's Publishers tab — id + label only
@@ -510,6 +515,10 @@ async function buildAdminPayload() {
       id: String(row._id),
       name: row.name || row.nameBn || "",
     })),
+    // menu builder's Pages tab — a CMS page is picked by slug
+    menuPages: pagesOn
+      ? pages.map((row) => ({ slug: row.slug, name: row.title || row.slug, status: row.status }))
+      : [],
     social,
     shipping: { manual, areas, classes, intl, wd },
     categories: buildTree(cats),
@@ -547,7 +556,8 @@ async function adminGet(req, res) {
   await ensureCheckoutFields();
   await ensureNotificationDefaults();
 
-  const payload = await buildAdminPayload();
+  const access = await featuresForStore(req.store);
+  const payload = await buildAdminPayload({ pagesOn: access.features.pages !== false });
 
   const stores = await Store.find({ owner: req.user.id }).select("name").lean();
   const favicons = await ShopFavicon.find({ store: { $in: stores.map((s) => s._id) } }).lean();
@@ -556,7 +566,7 @@ async function adminGet(req, res) {
   res.set("Cache-Control", "no-store");
   res.json({
     ...payload,
-    access: await featuresForStore(req.store),
+    access,
     books: await bookState(storeId),
     stores,
     favicons: stores.map((s) => ({
@@ -614,17 +624,20 @@ async function adminSave(req, res) {
   }
   let allowedMenuCategories = null;
   let allowedMenuPublishers = null;
+  let allowedMenuPages = null;
   if (settings.storefront_menu !== undefined) {
-    const [owned, ownedPublishers] = await Promise.all([
+    const [owned, ownedPublishers, ownedPages] = await Promise.all([
       Category.find({ store: storeId, deletedAt: null, status: { $ne: "trashed" } })
         .select("_id")
         .lean(),
       Publisher.find({ store: storeId, deletedAt: null, status: { $ne: "trashed" } })
         .select("_id")
         .lean(),
+      Page.find({ store: storeId, status: { $ne: "trashed" } }).select("slug").limit(200).lean(),
     ]);
     allowedMenuCategories = owned.map((row) => String(row._id));
     allowedMenuPublishers = ownedPublishers.map((row) => String(row._id));
+    allowedMenuPages = ownedPages.map((row) => row.slug);
   }
   SETTING_KEYS.forEach((key) => {
     if (settings[key] === undefined) return;
@@ -640,6 +653,7 @@ async function adminSave(req, res) {
         normalizeMenu(value, {
           allowedCategoryIds: allowedMenuCategories,
           allowedPublisherIds: allowedMenuPublishers,
+          allowedPageSlugs: allowedMenuPages,
         })
       );
     } else if (BOOL_KEYS.includes(key)) value = value === true || value === "true" ? "true" : "false";
@@ -985,7 +999,7 @@ async function adminSave(req, res) {
     }
   }
 
-  const payload = await buildAdminPayload();
+  const payload = await buildAdminPayload({ pagesOn: access.features.pages !== false });
   const stores = await Store.find({ owner: req.user.id }).select("name").lean();
   const favicons = await ShopFavicon.find({ store: { $in: stores.map((s) => s._id) } }).lean();
   const faviconMap = new Map(favicons.map((f) => [String(f.store), f.icon]));
