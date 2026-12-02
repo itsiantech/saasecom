@@ -10,7 +10,9 @@ const { fromDomainHeader } = require("./publicStore");
 const { tenantTokenOf } = require("../lib/tenantAdmin");
 
 // store chara kaj cholbe e api gulote (signup/setup/billing er somoy)
-const STORELESS_OK = ["/api/auth", "/api/plans", "/api/settings", "/api/admin", "/api/stores", "/api/billing"];
+// Google er callback browser ke platform host e fire anay, seikhane store
+// resolve hoy na — route tai state record theke store nijei jante pare.
+const STORELESS_OK = ["/api/auth", "/api/plans", "/api/settings", "/api/admin", "/api/stores", "/api/billing", "/api/integrations/google/callback"];
 
 // banned shop e owner er jonno ei path gulo khula — login, payment submit,
 // plan info. Read-only store lookups stay open so the portal can render its
