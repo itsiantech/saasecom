@@ -192,6 +192,9 @@ function renderTabs() {
     const c = el("olRoot").querySelector('[data-count="' + btn.dataset.tab + '"]');
     if (c) c.textContent = String(state.counts[btn.dataset.tab] ?? "…");
     btn.setAttribute("aria-selected", String(state.tab === btn.dataset.tab));
+    // renderTabs runs on every click too, so bind once per button
+    if (btn.dataset.bound === "1") return;
+    btn.dataset.bound = "1";
     btn.addEventListener("click", () => {
       state.tab = btn.dataset.tab;
       state.page = 1;
@@ -292,7 +295,7 @@ function advParams(searchParams) {
 /* ===================== DATA ===================== */
 
 async function baseParams() {
-  const params = new URLSearchParams({ search: state.search, page: state.page, limit: state.limit });
+  const params = new URLSearchParams({ search: state.search, tab: state.tab, page: state.page, limit: state.limit });
   advParams(params);
   return params;
 }
